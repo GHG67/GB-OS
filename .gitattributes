@@ -1,0 +1,2 @@
+# GB-OS 是 Linux 项目，全部强制 LF，避免 Windows CRLF 导致 shell 脚本报错
+* text=auto eol=lf

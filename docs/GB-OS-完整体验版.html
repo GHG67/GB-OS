@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GB-OS 完整体验版 · 测试原型 v0.7-test</title>
+<style>
+:root{
+--bg:#f5f6f8;--surface:#fff;--border:#d9dce3;--text:#1f2430;--muted:#6b7280;
+--blue:#185fa5;--blue-bg:#e6f1fb;--amber:#854f0b;--amber-bg:#faeeda;
+--green:#3b6d11;--green-bg:#eaf3de;--red:#a32d2d;--red-bg:#fcebeb;
+--shadow:0 6px 24px rgba(0,0,0,.12);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;color:var(--text);font-size:14px;overflow:hidden}
+.screen{display:none;position:absolute;inset:0}
+.screen.on{display:block}
+button{font-family:inherit;font-size:13px;padding:8px 14px;border:1px solid var(--border);border-radius:6px;background:#fff;color:var(--text);cursor:pointer}
+button:hover:not(:disabled){border-color:var(--blue);color:var(--blue)}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+button.primary:hover:not(:disabled){background:#0c447c;color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select{font-family:inherit;font-size:14px;padding:9px 11px;border:1px solid var(--border);border-radius:6px;background:#fff;color:var(--text)}
+input:focus,select:focus{outline:2px solid #85b7eb}
+.sub{color:var(--muted);font-size:13px;line-height:1.6}
+
+/* ============ INSTALLER ============ */
+#installer{background:var(--bg);overflow:auto}
+.win{width:920px;max-width:calc(100% - 40px);margin:24px auto;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
+.titlebar{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;border-bottom:1px solid var(--border);background:#fafbfc}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:24px;height:24px;border-radius:6px;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.badge{font-size:11px;padding:2px 8px;border-radius:4px;background:var(--amber-bg);color:var(--amber);border:1px solid #e6c98a}
+.main{display:flex;min-height:540px}
+.side{width:210px;flex:none;background:#fafbfc;border-right:1px solid var(--border);padding:20px 16px}
+.side h3{font-size:12px;color:var(--muted);font-weight:500;margin-bottom:12px}
+.step{display:flex;align-items:center;gap:10px;padding:8px;border-radius:6px;color:var(--muted);font-size:13px;margin-bottom:2px}
+.step .num{width:20px;height:20px;border-radius:50%;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:11px;flex:none;background:#fff}
+.step.active{background:var(--blue-bg);color:var(--blue);font-weight:500}
+.step.active .num{background:var(--blue);border-color:var(--blue);color:#fff}
+.step.done .num{background:var(--green-bg);border-color:#97c459;color:var(--green)}
+.tip{margin-top:24px;padding:12px;border-radius:8px;background:var(--blue-bg);font-size:12px;line-height:1.7;color:#0c447c}
+.content{flex:1;padding:26px 30px;overflow:auto}
+h2{font-size:19px;margin-bottom:6px;font-weight:600}
+label.lb{display:block;font-size:12px;color:var(--muted);margin:14px 0 6px}
+.row{display:flex;gap:12px}.row>*{flex:1;min-width:0}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{border:1px solid var(--border);border-radius:8px;padding:12px 14px;cursor:pointer;background:#fff;transition:.15s}
+.card:hover{border-color:#85b7eb}
+.card.sel{border:2px solid var(--blue);background:var(--blue-bg);padding:11px 13px}
+.card .t{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+.card .d{font-size:12px;color:var(--muted);margin-top:5px;line-height:1.5}
+.tag{font-size:11px;padding:1px 6px;border-radius:4px;background:#fff;color:var(--blue);border:1px solid #85b7eb}
+.tag.g{background:var(--amber-bg);color:var(--amber);border-color:#e6c98a}
+.checks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.check{display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid var(--border);border-radius:7px;cursor:pointer;font-size:13px}
+.check input{width:15px;height:15px;accent-color:var(--blue)}
+.meter{height:8px;border-radius:4px;background:#e8eaee;overflow:hidden;margin:8px 0}
+.meter div{height:100%;width:0;transition:.2s;border-radius:4px}
+.result{padding:14px 16px;border-radius:8px;background:#f7f8fa;margin-top:12px}
+.result .big{font-size:20px;font-weight:600;margin:4px 0}
+.advice{margin-top:8px;font-size:13px;line-height:1.6}
+.disk{border:1px solid var(--border);border-radius:8px;padding:14px;margin-bottom:12px;cursor:pointer}
+.disk.sel{border:2px solid var(--blue);background:var(--blue-bg)}
+.warn{padding:10px 12px;background:var(--amber-bg);color:var(--amber);border-radius:6px;font-size:12px;line-height:1.6;margin-top:12px}
+.summary{width:100%;border-collapse:collapse;font-size:13px}
+.summary td{padding:9px 4px;border-bottom:1px solid #eef0f3}
+.summary td:first-child{color:var(--muted);width:130px}
+.footer{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-top:1px solid var(--border);background:#fafbfc}
+.foot-tip{font-size:12px;color:var(--muted)}
+.err{color:var(--red);font-size:12px;margin-top:6px;min-height:18px}
+
+/* ============ LOGIN ============ */
+#login{background:linear-gradient(135deg,#0f3057 0%,#1b5e8c 55%,#2d8a9e 100%);display:none;align-items:center;justify-content:center}
+#login.on{display:flex}
+.login-box{width:400px;background:rgba(255,255,255,.96);border-radius:16px;padding:36px;box-shadow:0 20px 60px rgba(0,0,0,.35);text-align:center}
+.avatar{width:72px;height:72px;border-radius:50%;background:var(--blue);color:#fff;font-size:26px;font-weight:600;display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
+.login-box input{width:100%;margin:6px 0}
+.login-btn{width:100%;margin-top:14px;padding:11px;font-size:14px}
+.login-hint{font-size:12px;color:var(--muted);margin-top:16px}
+
+/* ============ DESKTOP ============ */
+#desktop{background:#3a6ea5;overflow:hidden}
+#wallpaper{position:absolute;inset:0;background:linear-gradient(135deg,#1b3a5c 0%,#2e6f9e 50%,#4aa3a2 100%)}
+#wallpaper.wp2{background:linear-gradient(135deg,#4a1b4d 0%,#7b3f7d 50%,#d3818c 100%)}
+#wallpaper.wp3{background:linear-gradient(135deg,#1d3b2a 0%,#3f7a4f 50%,#8cbf7a 100%)}
+#wallpaper.wp4{background:linear-gradient(135deg,#2b2b2b 0%,#4a4a4a 50%,#777 100%)}
+.desk-icons{position:absolute;top:16px;left:16px;display:flex;flex-direction:column;gap:6px}
+.dicon{width:88px;text-align:center;color:#fff;cursor:pointer;padding:8px 2px;border-radius:6px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.dicon:hover{background:rgba(255,255,255,.16)}
+.dico{width:44px;height:44px;border-radius:10px;margin:0 auto 5px;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;font-weight:600;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3)}
+.dicon span{font-size:12px}
+#windows{position:absolute;inset:0 0 46px 0;pointer-events:none}
+.winapp{position:absolute;background:#fff;border-radius:10px;box-shadow:var(--shadow);pointer-events:auto;overflow:hidden;min-width:320px;min-height:200px;border:1px solid #c8cdd6}
+.wintitle{height:36px;background:#eef1f5;border-bottom:1px solid #d9dce3;display:flex;align-items:center;justify-content:space-between;padding:0 10px;cursor:move;user-select:none;font-size:13px}
+.wintitle b{font-weight:600}
+.winbtns{display:flex;gap:5px}
+.winbtns i{width:20px;height:20px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;cursor:pointer;color:#555}
+.winbtns i:hover{background:#d9dce3}
+.winbody{height:calc(100% - 36px);overflow:auto;padding:16px}
+#taskbar{position:absolute;left:0;right:0;bottom:0;height:46px;background:rgba(246,248,251,.95);backdrop-filter:blur(8px);border-top:1px solid #cfd4dc;display:flex;align-items:center;gap:6px;padding:0 10px;z-index:9999}
+.tbtn{height:34px;min-width:38px;padding:0 10px;border-radius:6px;display:flex;align-items:center;gap:7px;cursor:pointer;font-size:13px;border:1px solid transparent;background:transparent}
+.tbtn:hover{background:#e4e9f0}
+.tbtn.on{background:#d5e6f7;border-color:#85b7eb}
+.tclock{margin-left:auto;font-size:13px;color:#333;padding-right:8px}
+.tray{display:flex;gap:10px;font-size:12px;color:#555;border-left:1px solid #ccc;padding-left:10px}
+#startmenu{position:absolute;bottom:48px;left:8px;width:300px;background:#fff;border-radius:12px;box-shadow:var(--shadow);border:1px solid var(--border);padding:12px;display:none;z-index:10000}
+#startmenu.on{display:block}
+.start-head{font-size:12px;color:var(--muted);padding:6px 8px;border-bottom:1px solid #eef0f3;margin-bottom:8px}
+.start-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:6px;cursor:pointer;font-size:13px}
+.start-item:hover{background:var(--blue-bg)}
+.start-item .si{width:26px;height:26px;border-radius:6px;background:var(--blue-bg);color:var(--blue);display:flex;align-items:center;justify-content:center;font-weight:600}
+.start-foot{border-top:1px solid #eef0f3;margin-top:8px;padding-top:8px;display:flex;gap:8px}
+
+/* control center */
+.cc{display:flex;gap:14px;min-height:430px}
+.ccnav{width:150px;flex:none;background:#f7f8fa;border-radius:8px;padding:8px}
+.ccnav div{padding:9px 10px;border-radius:6px;cursor:pointer;font-size:13px;margin-bottom:2px}
+.ccnav div.on{background:var(--blue-bg);color:var(--blue);font-weight:500}
+.ccbody{flex:1;min-width:0}
+.panel{display:none}.panel.on{display:block}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:8px;font-size:13px;margin:10px 0}
+.kv span:nth-child(odd){color:var(--muted)}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.stat div{background:#f7f8fa;border-radius:8px;padding:10px}
+.stat small{color:var(--muted);font-size:11px}
+.stat b{display:block;font-size:18px;margin-top:4px;font-weight:600}
+.badge-s{font-size:11px;padding:2px 7px;border-radius:4px;background:var(--green-bg);color:var(--green)}
+.badge-w{font-size:11px;padding:2px 7px;border-radius:4px;background:var(--amber-bg);color:var(--amber)}
+.badge-r{font-size:11px;padding:2px 7px;border-radius:4px;background:var(--red-bg);color:var(--red)}
+.line{border-bottom:1px solid #eef0f3;padding:8px 0;font-size:13px;display:flex;justify-content:space-between;gap:10px}
+.term{background:#151a21;color:#a9e5bb;border-radius:8px;padding:12px;font-family:Consolas,monospace;font-size:12px;height:340px;overflow:auto;line-height:1.65;cursor:text}
+.term .cmd{color:#8ab4f8}
+.term input{background:transparent;border:0;color:#d8f5df;width:100%;padding:2px 0;font-family:Consolas,monospace;font-size:12px;outline:none}
+.fmgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.fitem{text-align:center;padding:10px 4px;border-radius:8px;cursor:pointer;font-size:12px}
+.fitem:hover{background:var(--blue-bg)}
+.fitem .fi{width:38px;height:38px;border-radius:8px;background:var(--blue-bg);color:var(--blue);display:flex;align-items:center;justify-content:center;margin:0 auto 5px;font-size:18px;font-weight:600}
+.browser-bar{display:flex;gap:6px;margin-bottom:10px}
+.browser-bar input{flex:1}
+.webpage{height:330px;border:1px solid var(--border);border-radius:8px;overflow:auto;padding:20px;background:#fff}
+.webpage h3{color:var(--blue);margin-bottom:8px}
+.srv{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--border);border-radius:8px;padding:12px;margin-top:10px}
+.toast{position:absolute;right:16px;bottom:60px;background:#fff;border:1px solid var(--border);border-radius:8px;padding:12px 16px;box-shadow:var(--shadow);font-size:13px;z-index:10001;display:none;max-width:300px}
+.toast.on{display:block}
+#shutdown{display:none;position:absolute;inset:0;background:#000;color:#fff;align-items:center;justify-content:center;flex-direction:column;z-index:20000;cursor:pointer}
+#shutdown.on{display:flex}
+
+/* ---- MC launcher ---- */
+.mcwrap{display:flex;gap:12px;height:100%;min-height:360px}
+.mcside{width:150px;flex:none;background:#2b2f3a;border-radius:8px;padding:10px;color:#d8dbe3}
+.mcside .h{font-size:11px;color:#8a90a0;padding:6px 6px 8px;text-transform:uppercase}
+.mcver{padding:9px 8px;border-radius:6px;cursor:pointer;font-size:12px;margin-bottom:3px;display:flex;justify-content:space-between;align-items:center}
+.mcver:hover{background:#3a4050}
+.mcver.on{background:#3d6db5;color:#fff}
+.mcver small{font-size:10px;opacity:.7}
+.mcmain{flex:1;min-width:0;display:flex;flex-direction:column}
+.mcbar{background:linear-gradient(90deg,#3b7d3b,#5ba85b);color:#fff;padding:12px 14px;border-radius:8px 8px 0 0;display:flex;align-items:center;justify-content:space-between}
+.mcbar b{font-size:15px}
+.mcplay{background:#4caf50;color:#fff;border:0;border-radius:6px;padding:9px 22px;font-weight:600;font-size:14px;cursor:pointer}
+.mcplay:hover{background:#3d9140}
+.mcbody{flex:1;background:#f7f8fa;border:1px solid #dde0e6;border-top:0;border-radius:0 0 8px 8px;padding:12px;overflow:auto}
+.mcbody h4{font-size:12px;color:#6b7280;margin:10px 0 6px}
+.mod{display:flex;align-items:center;justify-content:space-between;padding:7px 9px;background:#fff;border:1px solid #e5e7eb;border-radius:6px;font-size:12px;margin-bottom:5px}
+.mod input{accent-color:#4caf50}
+.mcrunning{border-radius:8px;overflow:hidden;background:#7ec0ee;position:relative;height:100%;min-height:300px}
+.mcsky{height:55%;background:linear-gradient(#6ab7e8,#a8d8f0)}
+.mcgrass{height:45%;background:repeating-linear-gradient(90deg,#5d9b45 0 18px,#548c3e 18px 20px);border-top:6px solid #3f6e2c;position:relative}
+.mcgrass::before,.mcgrass::after{content:"";position:absolute;width:26px;height:38px;background:#8b6b47;left:30%;top:-38px;box-shadow:120px 8px 0 #7a5d3d}
+.mcgrass::after{left:60%;width:34px;height:52px;top:-52px}
+.mchud{position:absolute;top:10px;left:10px;right:10px;color:#fff;font-family:Consolas,monospace;font-size:11px;text-shadow:1px 1px 0 #000}
+.mcchat{position:absolute;bottom:10px;left:10px;color:#fff;font-size:11px;text-shadow:1px 1px 0 #000}
+
+/* ---- app store ---- */
+.storebar{display:flex;gap:8px;margin-bottom:12px}
+.storebar input{flex:1}
+.cats{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.cat{font-size:12px;padding:5px 11px;border-radius:14px;border:1px solid var(--border);cursor:pointer;background:#fff}
+.cat.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.applist{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+.appcard{display:flex;gap:10px;align-items:center;border:1px solid var(--border);border-radius:8px;padding:10px;background:#fff}
+.appicon{width:40px;height:40px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:19px;color:#fff;flex:none}
+.appmeta{flex:1;min-width:0}
+.appmeta b{font-size:13px;display:block}
+.appmeta small{font-size:11px;color:var(--muted)}
+.appcard button{padding:5px 10px;font-size:12px;white-space:nowrap}
+.pbar{height:4px;background:#e8eaee;border-radius:2px;margin-top:5px;overflow:hidden}
+.pbar div{height:100%;background:var(--blue);width:0;transition:width .2s}
+</style>
+</head>
+<body>
+
+<div id="installer" class="screen on">
+<div class="win">
+<div class="titlebar">
+<div class="brand"><div class="logo">G</div><strong>GB-OS 安装程序</strong><span class="badge">完整体验版 v0.7-test</span></div>
+<span class="sub">交互原型 · 不会修改你的电脑</span>
+</div>
+<div class="main">
+<div class="side"><h3>安装步骤</h3><div id="steps"></div>
+<div class="tip"><strong>提示</strong><br>密码必须输入两遍且强度达标才能继续。安装完成后会进入登录界面，再进桌面。</div></div>
+<div class="content" id="insContent"></div>
+</div>
+<div class="footer"><span class="foot-tip" id="footTip"></span>
+<div style="display:flex;gap:8px"><button id="prevBtn">上一步</button><button id="nextBtn" class="primary">下一步</button></div></div>
+</div>
+</div>
+
+<div id="login" class="screen">
+<div class="login-box">
+<div class="avatar">G</div>
+<h2>欢迎使用 GB-OS</h2>
+<p class="sub" style="margin:6px 0 20px">用户 ghg · 请输入安装时设置的密码</p>
+<input type="password" id="loginPw" placeholder="密码" autocomplete="off">
+<div class="err" id="loginErr"></div>
+<button class="primary login-btn" id="loginBtn">登录</button>
+<div class="login-hint">提示：root 已锁定，只能用 ghg 的密码登录并提权<br>测试版数据保存在本机浏览器，刷新不丢</div>
+</div>
+</div>
+
+<div id="desktop" class="screen">
+<div id="wallpaper"></div>
+<div class="desk-icons" id="deskIcons"></div>
+<div id="windows"></div>
+<div class="toast" id="toast"></div>
+
+<div id="startmenu">
+<div class="start-head">GB-OS · 开始菜单</div>
+<div id="startItems"></div>
+<div class="start-foot"><button onclick="power('restart')">重启</button><button onclick="power('off')">关机</button></div>
+</div>
+
+<div id="taskbar">
+<div class="tbtn" onclick="toggleStart()" title="开始">☰</div>
+<div class="tbtn" onclick="openApp('cc')" title="控制中心">⚙</div>
+<div class="tbtn" onclick="openApp('term')" title="终端">&gt;_</div>
+<div class="tbtn" onclick="openApp('browser')" title="浏览器">🌐</div>
+<div id="taskButtons" style="display:flex;gap:4px"></div>
+<div class="tray"><span>🔒 root 已锁定</span><span>SSH 已加固</span></div>
+<div class="tclock" id="clock"></div>
+</div>
+
+<div id="shutdown" onclick="location.reload()">
+<div style="font-size:30px;margin-bottom:12px">GB-OS</div>
+<div style="font-size:13px;color:#aaa">已关机 · 点击任意位置开机</div>
+</div>
+</div>
+
+<script>
+/* ================= STATE ================= */
+var LS='gbos_test_v1';
+var state={step:0,lang:'zh-CN',tz:'Asia/Shanghai',disk:'whole',edition:'home',pendingEdition:'',extras:[],user:'ghg',pw:'',pw2:'',installed:false};
+try{var saved=JSON.parse(localStorage.getItem(LS)||'null');if(saved&&saved.installed)state=saved}catch(e){}
+function save(){try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}}
+var editions={
+core:{n:'核心版 Core',d:'无桌面，最小系统，塞进旧设备或光猫',tag:'无 GUI',size:'~600 MB'},
+home:{n:'家庭版 Home',d:'家里共用电脑：办公、孩子学习、轻度游戏',tag:'推荐',size:'~2.5 GB'},
+game:{n:'游戏版 Game',d:'主力游戏机：官方驱动、Steam 全套、性能调度',tag:'性能',size:'~6 GB'},
+server:{n:'服务器版 Server Core',d:'无 GUI，7×24 开服，最省资源',tag:'无 GUI',size:'~1.2 GB'},
+servergui:{n:'服务器版 Server GUI',d:'带桌面，用鼠标管理服务器',tag:'带 GUI',size:'~3 GB'}
+};
+var extrasList=['KDE 桌面（替换 Xfce）','开发工具链（gcc/git/Python/Node）','Wine 兼容层','Cloudflare Tunnel','中文办公套件','官方显卡驱动','家长控制模块','Steam 平台'];
+var stepNames=['语言与键盘','磁盘分区','选择版本','额外组件','创建用户','确认配置','正在安装'];
+var common=['123456','password','qwerty','abc123','111111','123456789','iloveyou','admin','welcome','123123','654321','ghg','letmein','monkey','dragon','sunshine','princess','football','baseball','000000','qwertyuiop','1q2w3e4r','abc123456'];
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function fmt(s){if(s<1)return'不到 1 秒';if(s<60)return'约 '+Math.round(s)+' 秒';if(s<3600)return'约 '+Math.round(s/60)+' 分钟';if(s<86400)return'约 '+Math.round(s/3600)+' 小时';if(s<31536000)return'约 '+Math.round(s/86400)+' 天';return'约 '+(s/31536000).toFixed(1)+' 年'}
+function entropy(pw){var c=0;if(/[0-9]/.test(pw))c+=10;if(/[a-z]/.test(pw))c+=26;if(/[A-Z]/.test(pw))c+=26;if(/[^a-zA-Z0-9]/.test(pw))c+=30;c=Math.max(c,2);var b=pw.length*Math.log2(c);if(/(.)\1{2,}/.test(pw))b*=.6;if(/19\d{2}|20\d{2}/.test(pw))b*=.7;if(/ghg/i.test(pw))b*=.6;return b}
+function crackSeconds(pw){if(!pw)return 0;var low=pw.toLowerCase();if(common.indexOf(low)>=0||/^(123456|qwerty|asdfgh|zxcvbn|abcdef|123123|1q2w3e)/.test(low))return .2;return Math.pow(2,entropy(pw))/20000}
+function strengthInfo(pw){var s=crackSeconds(pw),color='var(--muted)',label='未设置';if(pw){if(s<600){color='var(--red)';label='弱'}else if(s<86400){color='var(--amber)';label='中'}else{color='var(--green)';label='强'}}return{s:s,t:fmt(s),color:color,label:label}}
+
+/* ================= SCREENS ================= */
+function show(id){document.querySelectorAll('.screen').forEach(function(x){x.classList.remove('on')});document.getElementById(id).classList.add('on')}
+
+/* ================= INSTALLER ================= */
+function renderSteps(){document.getElementById('steps').innerHTML=stepNames.map(function(s,i){return '<div class="step '+(i===state.step?'active':(i<state.step?'done':''))+'"><div class="num">'+(i<state.step?'✓':i+1)+'</div><span>'+s+'</span></div>'}).join('')}
+function renderInstall(){
+renderSteps();
+document.getElementById('footTip').textContent='第 '+(state.step+1)+' 步 / 共 7 步';
+document.getElementById('prevBtn').disabled=(state.step===0||state.step===6);
+var nb=document.getElementById('nextBtn');
+nb.textContent=state.step===5?'开始安装':(state.step===6?'完成':'下一步');
+nb.disabled=(state.step===6);
+nb.dataset.pwok='0';
+var c=document.getElementById('insContent');
+if(state.step===0)c.innerHTML='<h2>选择语言与键盘</h2><p class="sub">安装完成后也能在设置里改。中文为默认。</p>'+
+'<div class="row"><div><label class="lb">语言</label><select id="lang"><option value="zh-CN">简体中文</option><option value="zh-TW">繁體中文</option><option value="en-US">English</option></select></div>'+
+'<div><label class="lb">时区</label><select id="tz"><option value="Asia/Shanghai">Asia/Shanghai (UTC+8)</option><option value="Asia/Tokyo">Asia/Tokyo (UTC+9)</option><option value="UTC">UTC</option></select></div></div>'+
+'<label class="lb">键盘布局</label><select><option>汉语（拼音）</option><option>英语（美国）</option></select>'+
+'<div class="warn">此测试版为交互原型，所有操作都不会改动你的硬盘或系统。</div>';
+if(state.step===1)c.innerHTML='<h2>磁盘分区</h2><p class="sub">检测到一块磁盘。测试版仅演示选择，不会真的格式化。</p>'+
+'<div class="disk '+(state.disk==='whole'?'sel':'')+'" onclick="pickDisk(\'whole\')"><strong>整盘安装（推荐）</strong><div class="sub" style="margin:6px 0 0">/dev/sda · 120 GB · 自动分区，覆盖整块磁盘</div></div>'+
+'<div class="disk '+(state.disk==='manual'?'sel':'')+'" onclick="pickDisk(\'manual\')"><strong>手动分区</strong><div class="sub" style="margin:6px 0 0">自己指定 /、/home、swap 挂载点</div></div>'+
+'<div class="warn">真实安装时"整盘安装"会清除磁盘所有数据。测试版不会执行。</div>';
+if(state.step===2)c.innerHTML='<h2>选择要安装的版本</h2><p class="sub">按这台机器拿来干嘛来选——不是功能越多越好。装完还能随时切换。</p>'+
+'<div class="cards">'+Object.keys(editions).map(function(k){var e=editions[k];return '<div class="card '+(state.edition===k?'sel':'')+'" onclick="pickEd(\''+k+'\')"><div class="t">'+e.n+' <span class="tag '+(k==='game'?'g':'')+'">'+e.tag+'</span></div><div class="d">'+e.d+'</div><div class="d" style="color:var(--blue)">'+e.size+'</div></div>'}).join('')+'</div>'+
+'<div class="warn"><strong>注意：</strong>家庭版也能玩游戏（MC、独立游戏没问题）；游戏版没有家长控制和多用户管理。两边各有对方没有的东西。</div>';
+if(state.step===3)c.innerHTML='<h2>额外组件</h2><p class="sub">在已选版本基础上微调，可多选，装完也能加。</p>'+
+'<div class="checks">'+extrasList.map(function(x,i){return '<label class="check"><input type="checkbox" data-i="'+i+'" '+(state.extras.indexOf(i)>=0?'checked':'')+'>'+x+'</label>'}).join('')+'</div>';
+if(state.step===4)c.innerHTML='<h2>创建用户</h2><p class="sub"><strong>密码必须输入两遍</strong>，且强度达标才能继续。root 会被锁定且没有密码，提权时输入这个密码。</p>'+
+'<label class="lb">用户名</label><input type="text" value="'+esc(state.user)+'" readonly style="background:#f7f8fa">'+
+'<div class="row"><div><label class="lb">密码</label><input type="password" id="pw1" placeholder="输入密码" autocomplete="off"></div>'+
+'<div><label class="lb">再输入一遍密码</label><input type="password" id="pw2" placeholder="确认密码" autocomplete="off"></div></div>'+
+'<div class="meter"><div id="bar"></div></div>'+
+'<div class="result"><span style="font-size:12px;color:var(--muted)">预计破解时间（估测 · 离线哈希场景）</span><div class="big" id="crack">—</div><div class="advice" id="advice">请输入密码</div></div>'+
+'<div class="err" id="pwErr"></div>';
+if(state.step===5)c.innerHTML='<h2>确认配置</h2><p class="sub">确认无误后开始安装。</p>'+
+'<table class="summary"><tr><td>语言 / 时区</td><td>'+state.lang+' · '+state.tz+'</td></tr>'+
+'<tr><td>磁盘</td><td>'+(state.disk==='whole'?'整盘安装 /dev/sda':'手动分区')+'</td></tr>'+
+'<tr><td>版本</td><td>'+editions[state.edition].n+'</td></tr>'+
+'<tr><td>额外组件</td><td>'+(state.extras.length?state.extras.map(function(i){return extrasList[i]}).join('、'):'无')+'</td></tr>'+
+'<tr><td>用户</td><td>'+esc(state.user)+'（root 已锁定）</td></tr>'+
+'<tr><td>密码强度</td><td>'+strengthInfo(state.pw).label+' · '+strengthInfo(state.pw).t+'</td></tr></table>';
+if(state.step===6)c.innerHTML='<h2>正在安装 GB-OS</h2><p class="sub" id="instSub">正在把所选版本写入磁盘，请稍候…</p>'+
+'<div class="prog" style="height:14px;border-radius:7px;background:#e8eaee;overflow:hidden;margin:18px 0"><div id="progBar" style="height:100%;width:0;background:var(--blue);transition:width .3s"></div></div>'+
+'<div id="instLog" style="background:#1f2430;color:#a9e5bb;border-radius:8px;padding:14px;font-family:Consolas,monospace;font-size:12px;height:220px;overflow:auto;line-height:1.7"></div>';
+if(state.step===0){document.getElementById('lang').value=state.lang;document.getElementById('tz').value=state.tz}
+if(state.step===3){document.querySelectorAll('.check input').forEach(function(el){el.onchange=function(){var i=parseInt(el.dataset.i);if(el.checked&&state.extras.indexOf(i)<0)state.extras.push(i);if(!el.checked)state.extras=state.extras.filter(function(x){return x!==i})}})}
+if(state.step===4){var p1=document.getElementById('pw1'),p2=document.getElementById('pw2');p1.value=state.pw;p2.value=state.pw2;p1.oninput=function(){state.pw=p1.value;checkPw()};p2.oninput=function(){state.pw2=p2.value;checkPw()};checkPw()}
+if(state.step===6)startInstall();
+}
+function pickDisk(x){state.disk=x;renderInstall()}
+function pickEd(k){state.edition=k;renderInstall()}
+function checkPw(){
+var p1=document.getElementById('pw1'),p2=document.getElementById('pw2');if(!p1)return;
+var bar=document.getElementById('bar'),cr=document.getElementById('crack'),ad=document.getElementById('advice'),er=document.getElementById('pwErr'),btn=document.getElementById('nextBtn');
+var a=p1.value,b=p2.value;var s=crackSeconds(a);var info=strengthInfo(a);
+cr.textContent=a?info.t:'—';cr.style.color=info.color;
+bar.style.width=!a?'0':(s<600?'20%':(s<86400?'60%':'100%'));
+bar.style.background=info.color;
+var ok=true,msg='';
+if(!a){msg='请输入密码';ok=false;bar.style.width='0'}
+else if(s<600){msg='密码不安全，请重新输入一个更长、包含大小写和符号的密码。';ok=false}
+else if(a!==b){msg='两次输入的密码不一致，请重新输入。';ok=false}
+else{msg=info.label+' —— 这个密码够硬，可以用。';ok=true}
+ad.textContent=msg;ad.style.color=ok?'var(--green)':(a&&s>=600?'var(--amber)':'var(--red)');
+er.textContent=(a&&b&&a!==b)?'⚠ 两次密码不一致':'';
+btn.disabled=!ok;
+document.getElementById('nextBtn').dataset.pwok=ok?'1':'0';
+}
+var installing=false;
+function startInstall(){
+if(installing)return;installing=true;
+var bar=document.getElementById('progBar'),log=document.getElementById('instLog');
+var lines=[
+'[  OK  ] 检查系统要求 ... 通过',
+'[  OK  ] 挂载 Live 内存系统 ... 完成',
+'[ INFO ] 目标磁盘 /dev/sda · 120 GB',
+'[  OK  ] 创建分区表 EFI + root ... 完成',
+'[ INFO ] 安装版本: '+editions[state.edition].n,
+'[  OK  ] debootstrap 基础系统 ... 完成',
+'[  OK  ] 安装内核 6.x LTS + 固件 ... 完成',
+'[  OK  ] 配置 glibc + PAM + yescrypt ... 完成',
+'[  OK  ] 安装 SSH >= 10.6p2 并加固 ... 完成',
+'[  OK  ] 锁定 root 账户，创建用户 '+state.user+' ... 完成',
+'[  OK  ] 写入密码策略（阈值 10 分钟） ... 完成',
+'[  OK  ] 安装 UIE 通用安装引擎 ... 完成',
+'[  OK  ] 安装 GRUB2 引导 ... 完成',
+'[  OK  ] 注入 GB 控制中心与专属主题 ... 完成',
+'[ DONE ] 安装完成，系统即将重启 ...'
+];
+var i=0;var t=setInterval(function(){
+var pct=Math.min(100,Math.round(i/lines.length*100));bar.style.width=pct+'%';
+if(i<lines.length){log.innerHTML+=esc(lines[i])+'<br>';log.scrollTop=log.scrollHeight;i++}
+if(i>=lines.length){clearInterval(t);document.getElementById('instSub').textContent='安装完成，正在重启…';setTimeout(function(){state.installed=true;save();show('login');document.getElementById('loginPw').focus()},900)}
+},200);
+}
+document.getElementById('nextBtn').onclick=function(){
+if(state.step===0){state.lang=document.getElementById('lang').value;state.tz=document.getElementById('tz').value}
+if(state.step===4&&this.dataset.pwok!=='1')return;
+if(state.step===6)return;
+state.step++;save();renderInstall();
+};
+document.getElementById('prevBtn').onclick=function(){if(state.step>0){state.step--;renderInstall()}};
+document.getElementById('loginBtn').onclick=doLogin;
+document.getElementById('loginPw').onkeydown=function(e){if(e.key==='Enter')doLogin()};
+function doLogin(){
+var v=document.getElementById('loginPw').value,er=document.getElementById('loginErr');
+if(v===state.pw){er.textContent='';enterDesktop()}else{er.textContent='密码错误，请重试（root 没有密码，别拿 root 登）';document.getElementById('loginPw').select()}
+}
+
+/* ================= DESKTOP ================= */
+var zTop=100,winSeq=0,openWins={};
+var apps={cc:{t:'GB 控制中心',icon:'⚙',w:720,h:520,fn:ccHTML},term:{t:'终端',icon:'>_',w:620,h:430,fn:termHTML},browser:{t:'浏览器',icon:'🌐',w:660,h:460,fn:browserHTML},fm:{t:'文件管理器',icon:'📁',w:560,h:400,fn:fmHTML},mc:{t:'Minecraft 启动器',icon:'▣',w:620,h:470,fn:mcHTML},store:{t:'火星应用商店',icon:'🛒',w:640,h:480,fn:storeHTML},settings:{t:'系统设置',icon:'🔧',w:540,h:420,fn:settingsHTML}};
+var deskIcons=['cc','store','mc','term','browser','fm','settings'];
+function initDesktop(){
+document.getElementById('deskIcons').innerHTML=deskIcons.map(function(k){return '<div class="dicon" ondblclick="openApp(\''+k+'\')" onclick="openApp(\''+k+'\')"><div class="dico">'+apps[k].icon+'</div><span>'+apps[k].t.replace('GB 控制中心','控制中心')+'</span></div>'}).join('');
+document.getElementById('startItems').innerHTML=deskIcons.map(function(k){return '<div class="start-item" onclick="openApp(\''+k+'\')"><div class="si">'+apps[k].icon+'</div>'+apps[k].t+'</div>'}).join('');
+setInterval(function(){var d=new Date();document.getElementById('clock').textContent=d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0')+'  '+(d.getMonth()+1)+'/'+d.getDate()},1000);
+}
+function enterDesktop(){show('desktop');initDesktop();toast('欢迎回来，'+state.user+'。root 已锁定，SSH 已加固。')}
+function toggleStart(){document.getElementById('startmenu').classList.toggle('on')}
+function power(a){if(a==='restart'){rebootApply();show('login');document.getElementById('loginPw').value='';document.getElementById('loginPw').focus()}else{document.getElementById('shutdown').classList.add('on')}}
+function rebootNow(){power('restart');toast('系统已重启，版本已切换为 '+editions[state.edition].n)}
+function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove('on')},3500)}
+function openApp(k){
+if(openWins[k]){focusWin(k);return}
+var a=apps[k],id='w_'+k,div=document.createElement('div');
+div.className='winapp';div.id=id;div.style.width=a.w+'px';div.style.height=a.h+'px';
+div.style.left=Math.min(120+winSeq*26,Math.max(10,window.innerWidth-a.w-20))+'px';
+div.style.top=Math.min(50+winSeq*24,Math.max(10,window.innerHeight-a.h-70))+'px';
+div.style.zIndex=++zTop;
+div.innerHTML='<div class="wintitle" onmousedown="dragStart(event,\''+id+'\')"><b>'+a.icon+' '+a.t+'</b><div class="winbtns"><i onclick="closeWin(\''+k+'\')">×</i></div></div><div class="winbody" id="b_'+k+'">'+a.fn()+'</div>';
+document.getElementById('windows').appendChild(div);openWins[k]=true;winSeq++;renderTask();
+if(k==='term')setTimeout(function(){var i=document.getElementById('termInput');if(i)i.focus()},50);
+if(k==='cc')initCC();
+if(k==='store')initStore();
+}
+function closeWin(k){var d=document.getElementById('w_'+k);if(d)d.remove();delete openWins[k];renderTask()}
+function focusWin(k){var d=document.getElementById('w_'+k);if(d)d.style.zIndex=++zTop;renderTask()}
+function renderTask(){document.getElementById('taskButtons').innerHTML=Object.keys(openWins).map(function(k){return '<div class="tbtn on" onclick="focusWin(\''+k+'\')">'+apps[k].icon+' '+apps[k].t.replace('GB 控制中心','控制中心')+'</div>'}).join('')}
+function dragStart(e,id){
+var d=document.getElementById(id);if(!d)return;var t=this||e.currentTarget;
+var ox=e.clientX-d.offsetLeft,oy=e.clientY-d.offsetTop;
+function mv(ev){d.style.left=Math.max(0,Math.min(ev.clientX-ox,window.innerWidth-d.offsetWidth))+'px';d.style.top=Math.max(0,Math.min(ev.clientY-oy,window.innerHeight-d.offsetHeight-46))+'px'}
+function up(){document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up)}
+document.addEventListener('mousemove',mv);document.addEventListener('mouseup',up);d.style.zIndex=++zTop;
+}
+
+/* ---- control center ---- */
+var ccTab='sys';
+function ccHTML(){
+var tabs=[['sys','系统'],['ver','版本'],['app','软件安装'],['srv','服务器'],['sec','安全中心'],['theme','主题']];
+var h='<div class="cc"><div class="ccnav">'+tabs.map(function(x){return '<div class="'+(ccTab===x[0]?'on':'')+'" onclick="ccGo(\''+x[0]+'\',this)">'+x[1]+'</div>'}).join('')+'</div><div class="ccbody" id="ccBody"></div></div>';
+return h;
+}
+function initCC(){ccRender()}
+function ccGo(t,el){ccTab=t;var b=document.getElementById('ccBody');if(!b)return;document.querySelectorAll('.ccnav div').forEach(function(x){x.classList.remove('on')});if(el)el.classList.add('on');ccRender()}
+function ccRender(){
+var b=document.getElementById('ccBody');if(!b)return;
+if(ccTab==='sys'){
+var si=strengthInfo(state.pw);
+b.innerHTML='<h2 style="font-size:16px">系统概览</h2><div class="stat"><div><small>系统版本</small><b>GB-OS 0.7</b></div><div><small>已装版本</small><b style="font-size:14px">'+editions[state.edition].n+'</b></div><div><small>运行时间</small><b>00:12</b></div></div>'+
+'<div class="line"><span>内核</span><span>Linux 6.x LTS</span></div><div class="line"><span>内存占用</span><span>412 MB / 4.0 GB</span></div><div class="line"><span>磁盘</span><span>'+editions[state.edition].size+' / 120 GB</span></div>'+
+'<div class="line"><span>显卡驱动</span><span>'+(state.edition==='game'||state.extras.indexOf(5)>=0?'官方驱动 + Vulkan':'开源 KMS/DRM + Mesa')+'</span></div>'+
+'<div class="line"><span>当前用户</span><span>'+state.user+'（普通用户）</span></div>'+
+'<div class="line"><span>密码强度</span><span class="badge-'+(si.label==='强'?'s':(si.label==='中'?'w':'r'))+'">'+si.label+' · '+si.t+'</span></div>';
+}
+if(ccTab==='ver'){
+b.innerHTML='<h2 style="font-size:16px">版本管理</h2><p class="sub">当前：'+editions[state.edition].n+'。装完随时切换，不用重装。</p>'+
+Object.keys(editions).map(function(k){return '<div class="srv"><div><strong>'+editions[k].n+'</strong><div class="sub">'+editions[k].d+'</div></div><div>'+(state.edition===k?'<span class="badge-s">当前版本</span>':(state.pendingEdition===k?'<span class="badge-w">待重启生效</span>':'<button onclick="switchEd(\''+k+'\')">选择</button>'))+'</div></div>'}).join('')+
+(state.pendingEdition?'<div class="warn"><strong>待生效：</strong>'+editions[state.pendingEdition].n+'。当前会话仍是 '+editions[state.edition].n+'，不会热切换（切核心版桌面会消失，必须重启）。<button style="margin-left:8px;padding:4px 10px" onclick="cancelPending()">取消</button> <button class="primary" style="padding:4px 10px" onclick="rebootNow()">立即重启生效</button></div>':'<p class="sub" style="margin-top:14px">切换版本需要重启才能生效，不会实时热切（避免桌面版本切到无 GUI 版本时崩掉）。</p>');
+}
+if(ccTab==='app'){
+b.innerHTML='<h2 style="font-size:16px">软件安装 · UIE 引擎</h2><p class="sub">一条命令，六级兜底：apt → flatpak → appimage → wine → podman → 源码编译</p>'+
+'<div style="display:flex;gap:8px"><input id="appName" placeholder="输入软件名，如 minecraft / vscode / photoshop" style="flex:1"><button class="primary" onclick="doInstall()">安装</button></div>'+
+'<div id="installLog" style="margin-top:14px;background:#f7f8fa;border-radius:8px;padding:12px;font-family:Consolas,monospace;font-size:12px;line-height:1.8;min-height:200px">输入软件名开始安装测试。</div>';
+}
+if(ccTab==='srv'){
+b.innerHTML='<h2 style="font-size:16px">服务器管理</h2><p class="sub">Podman 容器化 MC 服务器 + Cloudflare Tunnel 内网穿透</p>'+
+'<div style="display:flex;gap:8px;align-items:center"><input id="mcVer" value="1.20.1" style="width:140px"><button onclick="createSrv()">创建服务器</button><button onclick="toggleSrv()" id="srvBtn">启动</button></div>'+
+'<div id="srvBox" style="margin-top:12px"><div class="srv"><div><strong>Minecraft 服务器</strong><div class="sub" id="srvStatus">状态：未创建</div></div><span class="badge-w">未运行</span></div></div>'+
+'<p class="sub" style="margin-top:14px">Tunnel 地址：mc.ghgnb78.dpdns.org（模拟）· 公网 22 端口不开放，SSH 只经 Tunnel 暴露。</p>';
+}
+if(ccTab==='sec'){
+var si=strengthInfo(state.pw);
+b.innerHTML='<h2 style="font-size:16px">安全中心</h2>'+
+'<div class="line"><span>root 账户</span><span><span class="badge-s">已锁定 · 无密码</span></span></div>'+
+'<div class="line"><span>SSH 版本</span><span>OpenSSH 10.6p2 · 加固配置</span></div>'+
+'<div class="line"><span>密码认证</span><span>已关闭（仅密钥登录）</span></div>'+
+'<div class="line"><span>22 端口</span><span>不暴露公网 · 走 Cloudflare Tunnel</span></div>'+
+'<div class="line"><span>fail2ban</span><span>运行中 · 5 次失败封 1 小时</span></div>'+
+'<div class="line"><span>PAM / C 库</span><span>保留 · glibc + PAM（免疫 CVE-2026-123158）</span></div>'+
+'<h3 style="font-size:14px;margin:18px 0 8px">密码体检</h3>'+
+'<div style="display:flex;gap:8px"><input type="password" id="chkPw" placeholder="输入一个密码测试" style="flex:1"><button onclick="doCheck()">体检</button></div>'+
+'<div id="chkOut" class="sub" style="margin-top:8px">当前密码：'+si.label+' · '+si.t+'</div>'+
+'<h3 style="font-size:14px;margin:18px 0 8px">最近登录</h3>'+
+'<div class="sub" style="font-family:Consolas,monospace;font-size:12px">Dec 06 11:52 sshd: 密钥认证成功 ghg from tunnel<br>Dec 06 11:40 sudo: ghg 输入密码提权成功<br>Dec 06 11:31 sshd: 密码认证已拒绝（已关闭）</div>';
+}
+if(ccTab==='theme'){
+b.innerHTML='<h2 style="font-size:16px">主题与壁纸</h2><p class="sub">GB-OS 专属视觉。点一下换壁纸。</p>'+
+'<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">'+
+['wp1','wp2','wp3','wp4'].map(function(x,i){return '<div class="wp-choice" style="height:90px;border-radius:8px;cursor:pointer;border:2px solid transparent;background:'+['linear-gradient(135deg,#1b3a5c,#4aa3a2)','linear-gradient(135deg,#4a1b4d,#d3818c)','linear-gradient(135deg,#1d3b2a,#8cbf7a)','linear-gradient(135deg,#2b2b2b,#777)'][i]+'" onclick="setWP(\''+x+'\',this)"></div>'}).join('')+'</div>'+
+'<p class="sub" style="margin-top:14px">开机会显示 GHG 专属欢迎语。中文输入法 fcitx5 已默认启用。</p>';
+}
+}
+function switchEd(k){state.pendingEdition=k;save();ccRender();toast('已选择 '+editions[k].n+' —— 重启后才生效（当前会话不变）')}
+function rebootApply(){if(state.pendingEdition){state.edition=state.pendingEdition;state.pendingEdition='';save()}}
+function cancelPending(){state.pendingEdition='';save();ccRender();toast('已取消待生效版本')}
+function setWP(x,el){document.getElementById('wallpaper').className=x;document.querySelectorAll('.wp-choice').forEach(function(d){d.style.borderColor='transparent'});el.style.borderColor='#185fa5';toast('壁纸已更换')}
+function doCheck(){var v=document.getElementById('chkPw').value,si=strengthInfo(v),o=document.getElementById('chkOut');o.innerHTML=v?('预计破解时间：<strong style="color:'+si.color+'">'+si.t+'</strong> · 强度 '+si.label+(crackSeconds(v)<600?' —— 不安全，请重输':' —— 可以用')):'请输入密码'}
+function doInstall(){
+var name=document.getElementById('appName').value.trim(),log=document.getElementById('installLog');
+if(!name){log.innerHTML='<span style="color:#a32d2d">请输入软件名</span>';return}
+log.innerHTML='<span style="color:#185fa5">$ gb install '+esc(name)+'</span><br>正在搜索所有来源...<br>';
+var steps=['[1/6] apt：查找 Debian 官方源 ...','[2/6] flatpak：查找 Flathub ...','[3/6] appimage：查找便携包 ...','[4/6] wine：查找 Windows 版 ...','[5/6] podman：查找容器镜像 ...','[6/6] 源码编译 ...'];
+var n=/photo|office|ps|微信|qq/i.test(name)?4:(/game|steam|minecraft|mc/i.test(name)?1:(/server|nginx|redis|mysql/i.test(name)?5:1));
+var i=0;var t=setInterval(function(){
+if(i<n){log.innerHTML+=esc(steps[i])+(i===n-1?' <span style="color:#3b6d11">✓ 找到！</span>':' 未找到，继续兜底...')+'<br>';i++}
+else{clearInterval(t);log.innerHTML+='<span style="color:#3b6d11">✓ 安装成功：'+esc(name)+'（来自 '+['','apt','flatpak','appimage','wine','podman','源码编译'][n]+'）</span><br>提示：所有来源统一由 UIE 管理，gb remove / gb update 都能用。';toast(name+' 安装成功')}
+},380);
+}
+var srvRunning=false;
+function createSrv(){document.getElementById('srvStatus').textContent='状态：已创建 · MC '+document.getElementById('mcVer').value+' · 端口 25565';toast('服务器已创建（模拟）')}
+function toggleSrv(){srvRunning=!srvRunning;var btn=document.getElementById('srvBtn'),st=document.getElementById('srvStatus'),bd=document.querySelector('#srvBox .badge-s, #srvBox .badge-w');if(btn)btn.textContent=srvRunning?'停止':'启动';if(st)st.textContent=srvRunning?'状态：运行中 · MC '+document.getElementById('mcVer').value+' · 端口 25565 · Tunnel 已连接':'状态：已创建 · 端口 25565 · 未运行';if(bd){bd.className=srvRunning?'badge-s':'badge-w';bd.textContent=srvRunning?'运行中':'未运行'}toast(srvRunning?'服务器已启动':'服务器已停止')}
+
+/* ---- terminal ---- */
+var termHist=[],histIdx=0;
+function termHTML(){return '<div class="term" id="termOut" onclick="var i=document.getElementById(\'termInput\');if(i)i.focus()"><div>GB-OS 0.7 · 测试版终端 · 输入 help 查看命令</div><div>root 已锁定，当前用户 '+state.user+'</div><div style="margin-top:6px">'+termInputLine()+'</div></div>'}
+function termKey(e){
+var inp=document.getElementById('termInput');
+if(e.key==='Enter'){var v=inp.value;inp.value='';if(v.trim()){termHist.push(v);histIdx=termHist.length;termExec(v)}}
+if(e.key==='ArrowUp'){histIdx=Math.max(0,histIdx-1);inp.value=termHist[histIdx]||'';e.preventDefault()}
+if(e.key==='ArrowDown'){histIdx=Math.min(termHist.length,histIdx+1);inp.value=termHist[histIdx]||'';e.preventDefault()}
+}
+function termInputLine(){return '<div id="termInputLine">'+esc(state.user)+'@gb-os:~$ <input id="termInput" autocomplete="off" onkeydown="termKey(event)"></div>'}
+function tout(s){var o=document.getElementById('termOut');var d=document.createElement('div');d.innerHTML=s;o.insertBefore(d,document.getElementById('termInputLine')||o.lastChild);o.scrollTop=o.scrollHeight}
+function termExec(cmd){
+tout('<span class="cmd">'+esc(state.user)+'@gb-os:~$ '+esc(cmd)+'</span>');
+var p=cmd.trim().split(/\s+/),c=p[0],a=p[1]||'';
+if(c==='help')tout('可用命令: help, whoami, ls, cat, neofetch, clear, gb search &lt;名&gt;, gb install &lt;名&gt;, gb profile show|upgrade|add, gb server start|stop|status, sudo');
+else if(c==='whoami')tout(state.user);
+else if(c==='ls')tout('Desktop/  Documents/  Downloads/  server/  .ssh/');
+else if(c==='cat'&&a==='/etc/shadow')tout('cat: /etc/shadow: 权限不足（先 sudo，密码是 '+state.user+' 自己的）');
+else if(c==='neofetch')tout('       .----.        GB-OS 0.7 LiteCore\n      /  G  B  \\     Host: x86_64 测试原型\n      \\        /     Kernel: Linux 6.x LTS\n       \'----\'      Shell: gb-sh\n                    User: '+state.user+'\n                    WM: Xfce (模拟)');
+else if(c==='clear'){document.getElementById('termOut').innerHTML='<div>'+termInputLine()+'</div>'}
+else if(c==='sudo')tout('[sudo] '+state.user+' 的密码：输入正确即可提权（root 本身没有密码）');
+else if(c==='gb'&&a==='search')tout(p[2]?('搜索 '+esc(p[2])+'：apt ✓ / flatpak ✓ / wine ✓ —— 至少 3 个来源可装'):'用法: gb search &lt;关键词&gt;');
+else if(c==='gb'&&a==='install')tout(p[2]?('正在安装 '+esc(p[2])+' ... 6 级兜底启动，详见控制中心 → 软件安装'):'用法: gb install &lt;软件名&gt;');
+else if(c==='gb'&&a==='profile')tout(p[2]==='show'?('当前版本: '+editions[state.edition].n):('profile '+(p[2]||'')+' '+(p[3]||'')+' —— 已记录（模拟）'));
+else if(c==='gb'&&a==='server')tout('服务器状态: '+(srvRunning?'运行中':'未运行')+' · 端口 25565 · Tunnel 已配置');
+else if(c==='exit'){closeWin('term')}
+else tout('命令未找到: '+esc(c)+' —— 输入 help');
+setTimeout(function(){var i=document.getElementById('termInput');if(i)i.focus()},20);
+}
+
+/* ---- browser ---- */
+function browserHTML(){return '<div class="browser-bar"><button onclick="toast(\'测试版浏览器：后退\')">←</button><input value="https://gb-os.local/home" readonly><button onclick="toast(\'测试版浏览器：刷新\')">↻</button></div>'+
+'<div class="webpage"><h3>GB-OS · LiteCore</h3><p class="sub">轻得起、装得上、跑得动、玩得了、开得起服、黑不进来。</p>'+
+'<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0">'+
+'<div style="border:1px solid #d9dce3;border-radius:8px;padding:12px"><strong>五个版本</strong><div class="sub">核心版 / 家庭版 / 游戏版 / 服务器版（两种），安装时图形化选。</div></div>'+
+'<div style="border:1px solid #d9dce3;border-radius:8px;padding:12px"><strong>UIE 安装引擎</strong><div class="sub">apt → flatpak → appimage → wine → podman → 源码编译，六级兜底。</div></div></div>'+
+'<p class="sub">安全基线：root 锁定无密码 · 唯一用户 ghg · 密钥登录 · OpenSSH ≥ 10.6p2 · glibc + PAM · 22 端口走 Cloudflare Tunnel。<br>当前登录用户：<strong>'+state.user+'</strong> · 当前版本：<strong>'+editions[state.edition].n+'</strong></p>'+
+'<p class="sub" style="margin-top:14px;color:#185fa5">这是 GB-OS 原型内的模拟网页，不是真实互联网。</p></div>'}
+
+/* ---- file manager ---- */
+function fmHTML(){return '<p class="sub">位置：/home/'+state.user+'</p><div class="fmgrid">'+
+[['📁','Desktop'],['📁','Documents'],['📁','Downloads'],['📁','server'],['🔒','.ssh'],['📄','README.md'],['📄','背诵表.html'],['📄','notes.txt']].map(function(x){return '<div class="fitem" onclick="toast(\'打开 '+x[1]+'（模拟）\')"><div class="fi">'+x[0]+'</div>'+x[1]+'</div>'}).join('')+'</div>'+
+'<p class="sub" style="margin-top:16px">root 目录不可浏览：root 账户已锁定，提权需输入 '+state.user+' 的密码。</p>'}
+
+/* ---- minecraft launcher (full HTML page) ---- */
+var mcSelected='1.20.1',mcRunning=false,mcMods={fabric:true,optifine:false,shaders:false};
+var mcVersions=[['1.20.1','推荐 · 稳定'],['1.20.4','最新'],['1.19.2','Forge 多'],['1.18.2','老版本']];
+function mcHTML(){return '<div id="mcRoot">'+mcInner()+'</div>'}
+function mcInner(){
+if(mcRunning)return '<div class="mcrunning"><div class="mcsky"></div><div class="mcgrass"></div>'+
+'<div class="mchud">Minecraft 1.20.1 · '+state.user+' · 60 FPS<br>生命 ❤❤❤❤❤ · 饥饿 🍗🍗🍗🍗</div>'+
+'<div class="mcchat">[12:04] &lt;'+state.user+'&gt; 进服了<br>[12:04] 服务器: mc.ghgnb78.dpdns.org</div>'+
+'<button style="position:absolute;top:10px;right:10px" onclick="mcStop()">退出游戏</button></div>';
+return '<div class="mcwrap"><div class="mcside"><div class="h">游戏版本</div>'+
+mcVersions.map(function(v){return '<div class="mcver '+(mcSelected===v[0]?'on':'')+'" onclick="mcPick(\''+v[0]+'\')">'+v[0]+' <small>'+v[1]+'</small></div>'}).join('')+
+'<div class="h" style="margin-top:14px">状态</div><div class="sub" style="font-size:11px;color:#8a90a0;padding:0 6px;line-height:1.6">'+(state.edition==='game'?'官方驱动 + Vulkan 已就绪':'开源驱动可玩，帧率一般')+'</div></div>'+
+'<div class="mcmain"><div class="mcbar"><b>▣ Minecraft · Java Edition</b><span style="font-size:11px;opacity:.85">OpenJDK 21</span></div>'+
+'<div class="mcbody"><h4>模组 / Mods</h4>'+
+[['fabric','Fabric Loader 0.15'],['optifine','OptiFine 性能优化'],['shaders','光影着色器（需游戏版驱动）']].map(function(m){return '<div class="mod"><span>'+m[1]+'</span><input type="checkbox" '+(mcMods[m[0]]?'checked':'')+' onchange="mcMods[\''+m[0]+'\']=this.checked"></div>'}).join('')+
+'<h4>启动选项</h4><div class="mod"><span>内存分配</span><select style="padding:4px 8px;font-size:12px"><option>2 GB</option><option>4 GB</option></select></div>'+
+'<button class="mcplay" style="width:100%;margin-top:12px" onclick="mcStart()">▶ 启动游戏</button>'+
+'<div id="mcOut" class="sub" style="margin-top:10px;font-size:12px">选择一个版本，点击启动。这里是 HTML 模拟界面，不会真的运行游戏。</div></div></div></div>';
+}
+function mcPick(v){mcSelected=v;document.getElementById('mcRoot').innerHTML=mcInner()}
+function mcStart(){
+var out=document.getElementById('mcOut');if(!out)return;
+out.innerHTML='<span style="color:#185fa5">启动 '+mcSelected+' ...</span>';
+var lines=['检查 Java 21 ... 完成','加载版本 '+mcSelected+' ... 完成','载入模组 '+(mcMods.fabric?'Fabric':'无')+' ... 完成','连接服务器 ... 完成'];
+var i=0;var t=setInterval(function(){if(i<lines.length){out.innerHTML+='<br>'+lines[i];i++}else{clearInterval(t);mcRunning=true;document.getElementById('mcRoot').innerHTML=mcInner();toast('已进入游戏（HTML 模拟画面）')}},280);
+}
+function mcStop(){mcRunning=false;document.getElementById('mcRoot').innerHTML=mcInner();toast('已退出游戏')}
+
+/* ---- 火星应用商店 ---- */
+var storeApps=[
+{n:'Minecraft',d:'沙盒游戏 · Java 版',ico:'▣',c:'#3b7d3b',sz:'186 MB',cat:'游戏',inst:true},
+{n:'VS Code',d:'代码编辑器',ico:'VS',c:'#185fa5',sz:'95 MB',cat:'开发',inst:false},
+{n:'Firefox',d:'网页浏览器',ico:'FF',c:'#e24b4a',sz:'62 MB',cat:'网络',inst:true},
+{n:'GIMP',d:'图像编辑',ico:'G',c:'#854f0b',sz:'110 MB',cat:'工具',inst:false},
+{n:'LibreOffice',d:'办公套件',ico:'LO',c:'#3b6d11',sz:'320 MB',cat:'办公',inst:false},
+{n:'Steam',d:'游戏平台',ico:'S',c:'#26215c',sz:'48 MB',cat:'游戏',inst:false},
+{n:'Termius',d:'SSH 客户端',ico:'T',c:'#0f6e56',sz:'35 MB',cat:'网络',inst:false},
+{n:'VLC',d:'影音播放器',ico:'▶',c:'#ba7517',sz:'42 MB',cat:'影音',inst:true}
+];
+var storeCat='全部',storeQuery='';
+function storeHTML(){return '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><h2 style="font-size:16px">火星应用商店</h2><span class="badge-s">UIE 驱动 · 6 级来源</span></div>'+
+'<p class="sub">所有软件统一走 UIE 引擎（apt → flatpak → appimage → wine → podman → 源码编译），保证装得上。</p>'+
+'<div class="storebar"><input id="storeSearch" placeholder="搜索应用..." value="'+esc(storeQuery)+'" oninput="storeQuery=this.value;storeRender()"></div>'+
+'<div class="cats" id="storeCats">'+['全部','游戏','工具','网络','开发','办公','影音'].map(function(c){return '<div class="cat '+(storeCat===c?'on':'')+'" onclick="storeSetCat(\''+c+'\',this)">'+c+'</div>'}).join('')+'</div>'+
+'<div id="storeList"></div>'}
+function initStore(){storeRender()}
+function storeSetCat(c,el){storeCat=c;document.querySelectorAll('#storeCats .cat').forEach(function(x){x.classList.remove('on')});if(el)el.classList.add('on');storeRender()}
+function storeRender(){
+var box=document.getElementById('storeList');if(!box)return;
+var list=storeApps.filter(function(a){return (storeCat==='全部'||a.cat===storeCat)&&(!storeQuery||a.n.toLowerCase().indexOf(storeQuery.toLowerCase())>=0)});
+box.innerHTML=list.length?'<div class="applist">'+list.map(function(a,i){return '<div class="appcard"><div class="appicon" style="background:'+a.c+'">'+a.ico+'</div><div class="appmeta"><b>'+a.n+'</b><small>'+a.d+' · '+a.sz+'</small><div class="pbar"><div id="sp_'+i+'"></div></div></div><button id="sb_'+i+'" class="'+(a.inst?'':'primary')+'" onclick="storeAct('+i+')">'+(a.inst?'已安装':'安装')+'</button></div>'}).join('')+'</div>':'<p class="sub">没有找到匹配的应用。</p>';
+box._list=list;
+}
+function storeAct(i){
+var a=boxList(i),btn=document.getElementById('sb_'+i),bar=document.getElementById('sp_'+i);
+if(a.inst){btn.textContent='已安装';toast(a.n+' 已安装');return}
+a.inst='ing';btn.disabled=true;btn.textContent='下载中';var p=0;
+var t=setInterval(function(){p+=Math.round(Math.random()*18+8);if(p>100)p=100;bar.style.width=p+'%';btn.textContent=p+'%';if(p>=100){clearInterval(t);a.inst=true;btn.disabled=false;btn.textContent='已安装';btn.className='';toast(a.n+' 安装完成')}},220);
+}
+function boxList(i){return document.getElementById('storeList')._list[i]}
+
+/* ---- settings ---- */
+function settingsHTML(){return '<h2 style="font-size:16px">系统设置</h2>'+
+'<div class="line"><span>用户</span><span>'+state.user+'（唯一普通用户）</span></div>'+
+'<div class="line"><span>root</span><span><span class="badge-s">已锁定 · 无密码</span></span></div>'+
+'<div class="line"><span>密码</span><span>'+strengthInfo(state.pw).label+' · '+strengthInfo(state.pw).t+'</span></div>'+
+'<div class="line"><span>语言 / 时区</span><span>'+state.lang+' · '+state.tz+'</span></div>'+
+'<div class="line"><span>桌面</span><span>Xfce'+(state.extras.indexOf(0)>=0?' / KDE':'')+'</span></div>'+
+'<div class="line"><span>中文输入法</span><span>fcitx5 已启用</span></div>'+
+'<button style="margin-top:16px" onclick="power(\'restart\')">重启系统</button> <button onclick="resetAll()">重置测试数据</button>'}
+function resetAll(){localStorage.removeItem(LS);location.reload()}
+
+/* ================= INIT ================= */
+if(state.installed){show('login')}else{show('installer');renderInstall()}
+</script>
+</body>
+</html>

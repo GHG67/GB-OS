@@ -1,0 +1,121 @@
+#!/bin/bash
+# gb - GB-OS 通用安装引擎（UIE）
+# 六级兜底：apt → flatpak → appimage → wine → podman → 源码编译
+# 用法：gb install <软件名> / gb search <关键词> / gb why <软件名>
+
+VERSION="0.1"
+SOURCES=("apt" "flatpak" "appimage" "wine" "podman" "源码编译")
+
+usage(){
+  cat <<EOF
+gb - GB-OS 通用安装引擎 v$VERSION
+
+用法:
+  gb install <软件名>    六级兜底安装
+  gb search <关键词>     一次搜索所有来源
+  gb why <软件名>        诊断装不上的原因
+  gb remove <软件名>     统一卸载
+  gb update              统一更新
+  gb version             版本信息
+EOF
+}
+
+have(){ command -v "$1" >/dev/null 2>&1; }
+
+# 调用 pwcheck 检查密码强度，用输出第一列判断（不依赖退出码）
+# 用法：check_pw "密码"；返回 0=通过 1=太弱
+check_pw(){
+  local pw="$1" out
+  if have pwcheck; then
+    out=$(pwcheck "$pw" 2>/dev/null)
+  else
+    out=$("$(dirname "$0")/pwcheck" "$pw" 2>/dev/null)
+  fi
+  case "$out" in
+    弱*) return 1 ;;
+    *)   return 0 ;;
+  esac
+}
+
+try_install(){
+  local name="$1" level="$2"
+  case "$level" in
+    apt)
+      have apt-get || return 1
+      apt-get install -y "$name" >/dev/null 2>&1
+      ;;
+    flatpak)
+      have flatpak || return 1
+      flatpak install -y flathub "$name" >/dev/null 2>&1
+      ;;
+    appimage)
+      # AppImage 走本地 ~/.local/bin，查找已下载的
+      [ -d "$HOME/.local/bin" ] && ls "$HOME/.local/bin" 2>/dev/null | grep -qi "$name"
+      ;;
+    wine)
+      have wine || return 1
+      echo "  wine 层：需手动提供 .exe，跳过自动安装" >&2
+      return 1
+      ;;
+    podman)
+      have podman || return 1
+      podman pull "$name" >/dev/null 2>&1
+      ;;
+    source)
+      echo "  源码编译：未找到配方，跳过" >&2
+      return 1
+      ;;
+  esac
+}
+
+case "${1:-}" in
+  install)
+    [ -n "${2:-}" ] || { echo "用法: gb install <软件名>"; exit 2; }
+    name="$2"
+    echo "gb: 安装 $name —— 启动六级兜底"
+    for i in "${!SOURCES[@]}"; do
+      lvl="${SOURCES[$i]}"
+      printf '  [%d/6] %-10s ... ' "$((i+1))" "$lvl"
+      if [ "$lvl" = "appimage" ] || [ "$lvl" = "wine" ] || [ "$lvl" = "源码编译" ]; then
+        echo "跳过（需用户参与）"
+        continue
+      fi
+      if try_install "$name" "$lvl"; then
+        echo "成功 ✓"
+        echo "gb: $name 已安装（来源：$lvl）"
+        exit 0
+      else
+        echo "未找到"
+      fi
+    done
+    echo "gb: 六级都失败。试试 gb why $name 看原因" >&2
+    exit 1
+    ;;
+  search)
+    [ -n "${2:-}" ] || { echo "用法: gb search <关键词>"; exit 2; }
+    echo "搜索 '${2}'："
+    have apt-cache && apt-cache search "${2}" | head -5
+    have flatpak && flatpak search "${2}" | head -5
+    ;;
+  why)
+    echo "诊断 ${2:-<未指定>}："
+    echo "  检查 apt / flatpak / podman 是否可用，以及软件名是否拼对"
+    have apt-get || echo "  apt 不可用"
+    have flatpak || echo "  flatpak 未安装（gb install flatpak）"
+    have podman || echo "  podman 未安装（gb install podman）"
+    ;;
+  remove)
+    echo "gb: 统一卸载 ${2:-<未指定>}（原型：请按来源手动卸载）"
+    ;;
+  update)
+    echo "gb: 更新所有来源"
+    have apt-get && apt-get update -qq
+    have flatpak && flatpak update -y
+    ;;
+  version)
+    echo "gb UIE v$VERSION · GB-OS LiteCore"
+    ;;
+  *)
+    usage
+    ;;
+esac
